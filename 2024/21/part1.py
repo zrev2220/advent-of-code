@@ -117,8 +117,7 @@ def debug_reverse_path(path3: str):
             count_10s_str += "|"
             count_str += "|"
             counter += len(s)
-    print(
-        f"""\
+    print(f"""\
 {len(path1)=}
 {len(path2)=}
 {len(path3)=}
@@ -126,8 +125,7 @@ path1=|{path1_str}
 path2=|{path2_str}
 path3=|{path3_str}
 count=|{count_10s_str}
-count=|{count_str}"""
-    )
+count=|{count_str}""")
 
 
 def get_cost(dir: str, keypad2_current: str) -> tuple[int, str]:

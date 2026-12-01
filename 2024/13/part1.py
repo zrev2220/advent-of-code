@@ -1,7 +1,6 @@
 import re
 from collections import defaultdict
 
-
 A_COST = 3
 B_COST = 1
 

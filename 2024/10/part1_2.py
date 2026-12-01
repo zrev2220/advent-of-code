@@ -66,10 +66,8 @@ for i, row in enumerate(grid):
             result += hike_result
             score += len(hike_result.ends)
 
-print(
-    f"""\
+print(f"""\
 trailheads:       {len(result.ends)}
 total score (p1): {score}
 paths (p2):       {result.paths}
-"""
-)
+""")

@@ -5,7 +5,6 @@ from collections import defaultdict
 import re
 import traceback
 
-
 leaves = {}
 gates = {}
 

@@ -1,6 +1,5 @@
 import re
 
-
 leaves = {}
 gates = {}
 reading_initials = True
