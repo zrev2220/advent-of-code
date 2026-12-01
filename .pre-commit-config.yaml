@@ -15,3 +15,10 @@ repos:
     hooks:
       - id: pretty-format-kotlin
         args: [ --autofix, --ktfmt, --ktfmt-style=google ]
+  - repo: local
+    hooks:
+      - id: rufo
+        name: Format Ruby files with Rufo
+        entry: rufo
+        language: system
+        types: [ruby]
