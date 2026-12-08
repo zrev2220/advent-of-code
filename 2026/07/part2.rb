@@ -1,6 +1,10 @@
-info = {}
-adj_list = Hash.new { |h, k| h[k] = Set.new }
-nodes = Set.new
+info = []
+var_columns = {}
+
+define_method(:add_nodes) do |nodes|
+  nodes.each { |node| var_columns[node] = var_columns.size unless var_columns.include?(node) }
+end
+
 loop do
   line = gets&.chomp
   break if line == nil
@@ -10,84 +14,85 @@ loop do
     node = $1
     x = $2.to_i
     y = $3.to_i
-    info[node] = {
+    info << {
+      node: node,
       type: :fixed,
       coords: [x, y],
     }
-    nodes << node
-    adj_list[node] << node
+    add_nodes([node])
   in /\A(\w+) is \+?(-?\d+),\+?(-?\d+) from (\w+)\z/
     node = $1
     dx = $2.to_i
     dy = $3.to_i
     other = $4
-    info[node] = {
+    info << {
+      node: node,
       type: :offset,
       offset: [dx, dy],
       other: other,
     }
-    nodes << node << other
-    adj_list[node] << other
+    add_nodes([node, other])
   in /\A(\w+) is between (\w+) and (\w+)\z/
     node, a, b = $~.captures
-    info[node] = {
+    info << {
+      node: node,
       type: :between,
       a: a,
       b: b,
     }
-    nodes << node << a << b
-    adj_list[node] << a << b
+    add_nodes([node, a, b])
   else
     raise "Unsupported case: #{line}"
   end
 end
 
-cache = {}
+xmat = []
+ymat = []
 
-define_method(:recurse) do |node|
-  return cache[node] if cache.include?(node)
-  unless info.include?(node)
-    cache[node] = nil
-    return nil
-  end
+def new_row = Array.new(var_columns.size + 1, 0)
 
-  ans = nil
-  node_info = info[node]
+ANS_I = var_columns.size
+
+info.each do |node_info|
+  node = node_info[:node]
+  node_i = var_columns[node]
+  xrow = new_row
+  yrow = new_row
+
   case node_info[:type]
   when :fixed
-    ans = node_info[:coords]
+    x, y = node_info[:coords]
+    xrow[node_i] = 1
+    xrow[ANS_I] = x
+    yrow[node_i] = 1
+    yrow[ANS_I] = y
   when :offset
+    other = node_info[:other]
+    other_i = var_columns[other]
     dx, dy = node_info[:offset]
-    coords = recurse(node_info[:other])
-    unless coords == nil
-      x, y = coords
-      ans = [x + dx, y + dy]
-    end
+    xrow[node_i] = 1
+    xrow[other_i] = -1
+    xrow[ANS_I] = dx
+    yrow[node_i] = 1
+    yrow[other_i] = -1
+    yrow[ANS_I] = dy
   when :between
-    a = recurse(node_info[:a])
-    b = recurse(node_info[:b])
-    unless a == nil or b == nil
-      ax, ay = a
-      bx, by = b
-      ans = [
-        (ax + bx) / 2,
-        (ay + by) / 2,
-      ]
-    end
+    a = node_info[:a]
+    ai = var_columns[a]
+    b = node_info[:b]
+    bi = var_columns[b]
+    xrow[ai] = 0.5
+    xrow[bi] = 0.5
+    xrow[node_i] = -1
+    yrow[ai] = 0.5
+    yrow[bi] = 0.5
+    yrow[node_i] = -1
   else
     raise "Unexpected type #{node_info[:type]}"
   end
-  cache[node] = ans
-  return ans
 end
 
-# nodes.each do |node|
-#   coords = recurse(node)
-#   # puts coords.join(",") unless coords == nil
-#   puts "#{node},#{coords == nil ? "nil," : coords.join(",")}"
-# end
-
-adj_list.each { |k, v| puts "#{k},#{v.join(",")}" }
+# TODO gaussian elimination on the matrix
 
 # TODO
 # - a lot of nodes don't have *direct* location info
