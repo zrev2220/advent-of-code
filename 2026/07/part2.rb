@@ -49,9 +49,11 @@ end
 xmat = []
 ymat = []
 
-def new_row = Array.new(var_columns.size + 1, 0)
+N = var_columns.size
 
-ANS_I = var_columns.size
+def new_row = Array.new(N + 1, 0)
+
+ANS_I = N
 
 info.each do |node_info|
   node = node_info[:node]
@@ -90,10 +92,38 @@ info.each do |node_info|
   else
     raise "Unexpected type #{node_info[:type]}"
   end
+
+  xmat << xrow
+  ymat << yrow
 end
 
 # TODO gaussian elimination on the matrix
+# https://github.com/stevenhalim/cpbook-code/blob/master/ch9/GaussianElimination.py
+define_method(:gauss) do |mat|
+  (0...N - 1).each do |i|
+    l = i
+    (i + 1...N).each { |j| l = j if mat[j][i].abs > mat[l][i].abs }
+    (i...N + 1).each { |k| mat[i][k], mat[l][k] = mat[l][k], mat[i][k] }
+    (i + 1...N).each do |j|
+      (N...i - 1).step(-1).each { |k| mat[j][k] -= mat[i][k] * mat[j][i] / mat[i][i] }
+    end
+  end
+  ans = [0] * N
+  (N - 1...-1).step(-1).each do |j|
+    t = 0.0
+    (j + 1...N).each { |k| t += mat[j][k] * ans[k] }
+    ans[j] = (mat[j][N] - t) / mat[j][j]
+  end
+
+  return ans
+end
+
+xans = gauss(xmat)
+yans = gauss(ymat)
+
+puts "#{xans[var_columns["X"]]},#{yans[var_columns["X"]]}"
 
 # TODO
 # - a lot of nodes don't have *direct* location info
 # - info may appear more than once for a given node
+# - getting nil errors when running gauss
