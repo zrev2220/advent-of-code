@@ -1,4 +1,6 @@
 info = {}
+adj_list = Hash.new { |h, k| h[k] = Set.new }
+nodes = Set.new
 loop do
   line = gets&.chomp
   break if line == nil
@@ -12,6 +14,8 @@ loop do
       type: :fixed,
       coords: [x, y],
     }
+    nodes << node
+    adj_list[node] << node
   in /\A(\w+) is \+?(-?\d+),\+?(-?\d+) from (\w+)\z/
     node = $1
     dx = $2.to_i
@@ -22,6 +26,8 @@ loop do
       offset: [dx, dy],
       other: other,
     }
+    nodes << node << other
+    adj_list[node] << other
   in /\A(\w+) is between (\w+) and (\w+)\z/
     node, a, b = $~.captures
     info[node] = {
@@ -29,6 +35,8 @@ loop do
       a: a,
       b: b,
     }
+    nodes << node << a << b
+    adj_list[node] << a << b
   else
     raise "Unsupported case: #{line}"
   end
@@ -73,12 +81,14 @@ define_method(:recurse) do |node|
   return ans
 end
 
-info.each_key do |node|
-  coords = recurse(node)
-  puts coords.join(",") unless coords == nil
-end
+# nodes.each do |node|
+#   coords = recurse(node)
+#   # puts coords.join(",") unless coords == nil
+#   puts "#{node},#{coords == nil ? "nil," : coords.join(",")}"
+# end
+
+adj_list.each { |k, v| puts "#{k},#{v.join(",")}" }
 
 # TODO
-# a lot of nodes don't have location info
-# what does it mean to find the "X". Am I looking for node X,
-# or for where a bunch of nodes align to form an X?
+# - a lot of nodes don't have *direct* location info
+# - info may appear more than once for a given node
