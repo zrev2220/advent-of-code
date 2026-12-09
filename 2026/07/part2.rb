@@ -1,9 +1,6 @@
 info = []
 var_columns = {}
-
-define_method(:add_nodes) do |nodes|
-  nodes.each { |node| var_columns[node] = var_columns.size unless var_columns.include?(node) }
-end
+adj_list = Hash.new { |h, k| h[k] = Set.new }
 
 loop do
   line = gets&.chomp
@@ -19,7 +16,6 @@ loop do
       type: :fixed,
       coords: [x, y],
     }
-    add_nodes([node])
   in /\A(\w+) is \+?(-?\d+),\+?(-?\d+) from (\w+)\z/
     node = $1
     dx = $2.to_i
@@ -31,7 +27,8 @@ loop do
       offset: [dx, dy],
       other: other,
     }
-    add_nodes([node, other])
+    adj_list[node] << other
+    adj_list[other] << node
   in /\A(\w+) is between (\w+) and (\w+)\z/
     node, a, b = $~.captures
     info << {
@@ -40,10 +37,21 @@ loop do
       a: a,
       b: b,
     }
-    add_nodes([node, a, b])
+    adj_list[node] << a << b
+    adj_list[a] << node << b
+    adj_list[b] << node << a
   else
     raise "Unsupported case: #{line}"
   end
+end
+
+# bfs the node we care about to gather all nodes related to it
+# need to cut out unrelated info
+q = ["X"]
+until q.empty?
+  u = q.shift
+  var_columns[u] = var_columns.size unless var_columns.include?(u)
+  adj_list[u].each { |v| q << v unless var_columns.include?(v) }
 end
 
 xmat = []
@@ -53,11 +61,9 @@ N = var_columns.size
 
 def new_row = Array.new(N + 1, 0)
 
-ANS_I = N
-
 info.each do |node_info|
-  node = node_info[:node]
-  node_i = var_columns[node]
+  node_i = var_columns[node_info[:node]]
+  next if node_i == nil
   xrow = new_row
   yrow = new_row
 
@@ -65,19 +71,19 @@ info.each do |node_info|
   when :fixed
     x, y = node_info[:coords]
     xrow[node_i] = 1
-    xrow[ANS_I] = x
+    xrow[N] = x
     yrow[node_i] = 1
-    yrow[ANS_I] = y
+    yrow[N] = y
   when :offset
     other = node_info[:other]
     other_i = var_columns[other]
     dx, dy = node_info[:offset]
     xrow[node_i] = 1
     xrow[other_i] = -1
-    xrow[ANS_I] = dx
+    xrow[N] = dx
     yrow[node_i] = 1
     yrow[other_i] = -1
-    yrow[ANS_I] = dy
+    yrow[N] = dy
   when :between
     a = node_info[:a]
     ai = var_columns[a]
@@ -96,6 +102,8 @@ info.each do |node_info|
   xmat << xrow
   ymat << yrow
 end
+
+puts "vars: #{N} rows: #{xmat.length} cols: #{xmat[0].length}"
 
 # TODO gaussian elimination on the matrix
 # https://github.com/stevenhalim/cpbook-code/blob/master/ch9/GaussianElimination.py
@@ -126,4 +134,4 @@ puts "#{xans[var_columns["X"]]},#{yans[var_columns["X"]]}"
 # TODO
 # - a lot of nodes don't have *direct* location info
 # - info may appear more than once for a given node
-# - getting nil errors when running gauss
+# - system is underdetermined?
