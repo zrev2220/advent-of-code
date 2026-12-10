@@ -5,3 +5,8 @@ Hints:
   - This basically gave me the full algorithm to solve the problem, didn't really give me _just_ a hint.
 - Day 6, part 2:
   - Saw [this post](https://www.reddit.com/r/adventofcode/s/ZvCBeWVXfq) on r/adventofcode. Saw "trilateration manhattan distance" mentioned, something for me to look into.
+- Day 8, part 2:
+  - https://www.reddit.com/r/adventofcode/s/KjY5aPNhSw
+  - Comments on https://www.reddit.com/r/adventofcode/s/HQjgeyVJJa:
+    - https://www.reddit.com/r/adventofcode/s/xcJvvoi3eg
+    - https://www.reddit.com/r/adventofcode/s/vyMRpKms7M
