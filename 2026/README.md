@@ -15,6 +15,8 @@ Hints:
     - https://www.reddit.com/r/adventofcode/s/xcJvvoi3eg
     - https://www.reddit.com/r/adventofcode/s/vyMRpKms7M
   - Spoke with a friend about the problem. I then understood how triangular numbers mattered, plus the idea of working backward from an index to how the char got there.
+- Day 9, part 2:
+  - Read [this post](https://www.reddit.com/r/adventofcode/s/3MombzVv8T), specifically [this comment](https://www.reddit.com/r/adventofcode/s/aUUfvYiUKM).
 - Day 10, part 2:
   - While doing general algorithm research, I was headed toward trying A\* for this. I then saw [this post](https://www.reddit.com/r/adventofcode/s/UQMvmQVpn6) which recommended using part 1 shortest paths as the heuristic.
   - Got a hint from a friend: A* heuristic should not be the sum of the bots' distance from goal (which was what I was doing).
