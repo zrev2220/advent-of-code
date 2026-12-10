@@ -5,3 +5,6 @@ Hints:
   - This basically gave me the full algorithm to solve the problem, didn't really give me _just_ a hint.
 - Day 6, part 2:
   - Saw [this post](https://www.reddit.com/r/adventofcode/s/ZvCBeWVXfq) on r/adventofcode. Saw "trilateration manhattan distance" mentioned, something for me to look into.
+- Day 10, part 2:
+  - While doing general algorithm research, I was headed toward trying A\* for this. I then saw [this post](https://www.reddit.com/r/adventofcode/s/UQMvmQVpn6) which recommended using part 1 shortest paths as the heuristic.
+  - Got a hint from a friend: A* heuristic should not be the sum of the bots' distance from goal (which was what I was doing).
