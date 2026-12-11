@@ -78,14 +78,13 @@ grids.each do |grid_data|
     # https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode
     g_score = Hash.new { |h, k| h[k] = 1_000_000_000 }
     g_score[start_state] = 0
-    f_score = Hash.new { |h, k| h[k] = 1_000_000_000 }
-    f_score[start_state] = heuristic(start_state)
 
-    heap = Heap.new { |a, b| (f_score[a] <=> f_score[b]) == -1 }
-    heap << start_state
+    heap = Heap.new { |a, b| a[0] < b[0] }
+    heap << [heuristic(start_state), 0, start_state]
 
     until heap.empty?
-      state = heap.pop
+      f, g, state = heap.pop
+      next if g != g_score[state]
       # if all bots are at S, we're done
       if state.all? { |(i, j)| grid[i][j] == "S" }
         return g_score[state]
@@ -105,8 +104,8 @@ grids.each do |grid_data|
         new_g_score = g_score[state] + 1
         if new_g_score < g_score[new_state]
           g_score[new_state] = new_g_score
-          f_score[new_state] = new_g_score + heuristic(new_state)
-          heap << new_state unless heap.has_key?(new_state)
+          new_f_score = new_g_score + heuristic(new_state)
+          heap << [new_f_score, new_g_score, new_state]
         end
       end
     end

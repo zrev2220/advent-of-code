@@ -8,3 +8,4 @@ Hints:
 - Day 10, part 2:
   - While doing general algorithm research, I was headed toward trying A\* for this. I then saw [this post](https://www.reddit.com/r/adventofcode/s/UQMvmQVpn6) which recommended using part 1 shortest paths as the heuristic.
   - Got a hint from a friend: A* heuristic should not be the sum of the bots' distance from goal (which was what I was doing).
+  - After fumbling my way to the correct answer (my A* algorithm was giving me an answer that was too high, but I was able to manually modify it given info from my previous BFS attempt to shoehorn out of it the right answer), used AI tools to find the bug in my code.
