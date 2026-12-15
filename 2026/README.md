@@ -17,3 +17,5 @@ Hints:
   - After fumbling my way to the correct answer (my A* algorithm was giving me an answer that was too high, but I was able to manually modify it given info from my previous BFS attempt to shoehorn out of it the right answer), used AI tools to find the bug in my code.
 - Day 11, part 2:
   - Talking with friends, got the idea to work through the program backwards.
+- Day 12, part 1
+  - https://www.reddit.com/r/adventofcode/s/B72edBckAb – my initial idea was right?!
