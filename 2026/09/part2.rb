@@ -17,6 +17,8 @@ H = grid.length
 W_RANGE = (0...W)
 H_RANGE = (0...H)
 
+TRAVERSABLE_CELLS = W * H - grid.sum { |row| row.chars.sum { |c| c == "#" ? 1 : 0 } }
+
 define_method(:in_bounds?) do |i, j|
   H_RANGE.include?(i) and W_RANGE.include?(j)
 end
@@ -107,7 +109,8 @@ og_grid = Marshal.load(Marshal.dump(grid))
 
 define_method(:check_grid) do |grid|
   # TODO check the grid for a hamiltonian cycle
-  grid.each { |row| puts row }
+  # puts "-- check_grid --"
+  # grid.each { |row| puts row }
   visited = Set.new
   H_RANGE.each do |test_i| W_RANGE.each do |test_j|
     test_coords = [test_i, test_j]
@@ -128,9 +131,9 @@ define_method(:check_grid) do |grid|
       if next_neighbors.length == 0 && neighbors.length >= 2
         # all neighbors visited and we have more than one
         # unless we've visited the whole grid, this cycle is too small
-        puts "check_grid terminating: #{coords.to_s}, #{visited.size}"
-        puts visited.to_s
-        return visited.size == W * H ? :success : :failure
+        # puts "check_grid terminating: #{coords.to_s}, #{visited.size}"
+        # puts visited.to_s
+        return visited.size == TRAVERSABLE_CELLS ? :success : :failure
       end
       stack.push(*next_neighbors)
     end
@@ -140,14 +143,17 @@ end
 
 visited = Set.new
 step = 1
+depth = 0
 define_method(:recurse) do |grid, i, j, dir|
+  depth += 1
+  puts depth if depth % 10 == 0
   coords = [i, j]
-  return false unless in_bounds?(i, j) && !visited.include?(coords)
+  return nil unless in_bounds?(i, j) && !visited.include?(coords)
   cell = grid[i][j]
-  return false if cell == "#"
+  return nil if cell == "#"
 
   # TODO debugging; print the grid
-  if true
+  if !true
     $stdout.clear_screen
     H_RANGE.each do |ii|
       W_RANGE.each do |jj|
@@ -173,13 +179,13 @@ define_method(:recurse) do |grid, i, j, dir|
     new_dir &= -new_dir
     off_i = new_dir.bit_length - 1
     di, dj = offsets[off_i]
-    valid = recurse(grid, i + di, j + dj, new_dir)
-    visited.delete(coords) unless valid
-    return valid
+    success_grid = recurse(grid, i + di, j + dj, new_dir)
+    visited.delete(coords) if success_grid == nil
+    return success_grid
   end
 
   # else at '.', recurse through options
-  any_valid = false
+  success_grid = nil
   options = outs_by_trace
     .filter do |k, v|
     # does this trace allow coming in from opposite(dir)?
@@ -200,30 +206,32 @@ define_method(:recurse) do |grid, i, j, dir|
       (i_connect && other_connects) || (!i_connect && !other_connects)
     end
   end
+  # puts "#{depth} > options at #{i},#{j}: #{options.to_s}"
   options.each do |k, v|
+    break if success_grid != nil
+    # puts "#{depth} > try '#{k}'"
     grid_copy = Marshal.load(Marshal.dump(grid))
     grid_copy[i][j] = k
     fill_traces(grid_copy)
     check = check_grid(grid_copy)
-    return true if check == :success
-    return false if check == :failure
+    return grid_copy if check == :success
+    next if check == :failure
     new_dir = v ^ opposite(dir)
     new_dir &= -new_dir
     off_i = new_dir.bit_length - 1
     di, dj = offsets[off_i]
-    valid = recurse(grid_copy, i + di, j + dj, new_dir)
-    any_valid ||= valid
+    success_grid = recurse(grid_copy, i + di, j + dj, new_dir)
   end
-  visited.delete(coords) unless any_valid
-  return any_valid
+  visited.delete(coords) if success_grid == nil
+  return success_grid
+ensure
+  depth -= 1
 end
 
-grid.each { |row| puts row }
-puts
-
-recurse(grid, 0, 0, RIGHT)
-
 # grid.each { |row| puts row }
+# puts
+
+grid = recurse(grid, 0, 0, RIGHT)
 
 # TODO sanity check
 raise "Grid is not happy!" if check_grid(grid) != :success
@@ -236,9 +244,3 @@ H_RANGE.each do |i| W_RANGE.each do |j|
   score += trace_costs[cell] * position_factor
 end end
 puts score
-
-# 1890 '.'s after filling
-
-# TODO
-# - I haven't even accounted for completing a cycle
-# - or hitting every cell
