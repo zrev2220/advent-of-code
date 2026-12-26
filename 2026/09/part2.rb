@@ -45,6 +45,7 @@ outs_by_trace = {
   "L" => RIGHT | UP,
   "J" => LEFT | UP,
 }
+traces_by_outs = outs_by_trace.invert
 
 define_method(:can_connect) do |grid, i, j, off_i, allow_dot|
   return false unless in_bounds?(i, j)
@@ -94,7 +95,7 @@ define_method(:fill_q) do |grid|
   return q
 end
 
-define_method(:fill_traces) do |grid|
+define_method(:deduce_traces) do |grid|
   q = fill_q(grid)
   until q.empty?
     q.each { |(i, j, allow_dot)| grid[i][j] = get_connection(grid, i, j, allow_dot) }
@@ -102,15 +103,12 @@ define_method(:fill_traces) do |grid|
   end
 end
 
-fill_traces(grid)
-
-# now, recurse down each . and try each option (what could go wrong?)
-og_grid = Marshal.load(Marshal.dump(grid))
+deduce_traces(grid)
 
 define_method(:check_grid) do |grid|
-  # TODO check the grid for a hamiltonian cycle
-  # puts "-- check_grid --"
-  # grid.each { |row| puts row }
+  # check the grid for a hamiltonian cycle
+  # puts "-- check_grid --" # TODO
+  # grid.each { |row| puts row } # TODO
   visited = Set.new
   H_RANGE.each do |test_i| W_RANGE.each do |test_j|
     test_coords = [test_i, test_j]
@@ -131,8 +129,8 @@ define_method(:check_grid) do |grid|
       if next_neighbors.length == 0 && neighbors.length >= 2
         # all neighbors visited and we have more than one
         # unless we've visited the whole grid, this cycle is too small
-        # puts "check_grid terminating: #{coords.to_s}, #{visited.size}"
-        # puts visited.to_s
+        # puts "check_grid terminating: #{coords.to_s}, #{visited.size}" # TODO
+        # puts visited.to_s # TODO
         return visited.size == TRAVERSABLE_CELLS ? :success : :failure
       end
       stack.push(*next_neighbors)
@@ -141,100 +139,21 @@ define_method(:check_grid) do |grid|
   return :unsure
 end
 
-visited = Set.new
-step = 1
-depth = 0
-define_method(:recurse) do |grid, i, j, dir|
-  depth += 1
-  puts depth if depth % 10 == 0
-  coords = [i, j]
-  return nil unless in_bounds?(i, j) && !visited.include?(coords)
-  cell = grid[i][j]
-  return nil if cell == "#"
-
-  # TODO debugging; print the grid
-  if !true
-    $stdout.clear_screen
-    H_RANGE.each do |ii|
-      W_RANGE.each do |jj|
-        _cell = grid[ii][jj]
-        if coords == [ii, jj]
-          print "\033[31m"
-        elsif visited.include?([ii, jj])
-          og_grid[ii][jj] == "." ? (print "\033[36m") : (print "\033[34m")
-        end
-        print "#{_cell}\033[0m"
-      end
-      puts
-    end
-    puts "=== #{step} ==="
-    step += 1
-    sleep 0.01
-  end
-
-  visited << coords
-  # if not at '.', proceed clockwise from dir
-  if cell != "."
-    new_dir = outs_by_trace[cell] ^ opposite(dir)
-    new_dir &= -new_dir
-    off_i = new_dir.bit_length - 1
-    di, dj = offsets[off_i]
-    success_grid = recurse(grid, i + di, j + dj, new_dir)
-    visited.delete(coords) if success_grid == nil
-    return success_grid
-  end
-
-  # else at '.', recurse through options
-  success_grid = nil
-  options = outs_by_trace
-    .filter do |k, v|
-    # does this trace allow coming in from opposite(dir)?
-    # e.g. if going UP, trace must be open from DOWN
-    next false if v & opposite(dir) == 0
-    # does this trace fit with surrounding cells?
-    # e.g. can't do 'FL'
-    (0...4).all? do |off_i|
-      test_dir = 1 << off_i
-      # skip the side we're coming from
-      next true if opposite(test_dir) == dir
-      di, dj = offsets[off_i]
-      i2 = i + di
-      j2 = j + dj
-      i_connect = test_dir & v != 0
-      next true if !in_bounds?(i2, j2) || grid[i2][j2] == "." || grid[i2][j2] == "#"
-      other_connects = outs_by_trace[grid[i2][j2]] & opposite(test_dir) != 0
-      (i_connect && other_connects) || (!i_connect && !other_connects)
-    end
-  end
-  # puts "#{depth} > options at #{i},#{j}: #{options.to_s}"
-  options.each do |k, v|
-    break if success_grid != nil
-    # puts "#{depth} > try '#{k}'"
-    grid_copy = Marshal.load(Marshal.dump(grid))
-    grid_copy[i][j] = k
-    fill_traces(grid_copy)
-    check = check_grid(grid_copy)
-    return grid_copy if check == :success
-    next if check == :failure
-    new_dir = v ^ opposite(dir)
-    new_dir &= -new_dir
-    off_i = new_dir.bit_length - 1
-    di, dj = offsets[off_i]
-    success_grid = recurse(grid_copy, i + di, j + dj, new_dir)
-  end
-  visited.delete(coords) if success_grid == nil
-  return success_grid
-ensure
-  depth -= 1
+loop do
+  H_RANGE.each do |i| W_RANGE.each do |j|
+    cell = grid[i][j]
+    next unless cell == "."
+    # TODO get options for this cell
+  end   end
 end
 
-# grid.each { |row| puts row }
-# puts
+# sanity check
+if check_grid(grid) != :success
+  $stderr.puts "Grid is not valid!"
+  grid.each { |row| $stderr.puts row }
+  exit 1
+end
 
-grid = recurse(grid, 0, 0, RIGHT)
-
-# TODO sanity check
-raise "Grid is not happy!" if check_grid(grid) != :success
 # score the grid
 score = 0
 H_RANGE.each do |i| W_RANGE.each do |j|
@@ -244,3 +163,10 @@ H_RANGE.each do |i| W_RANGE.each do |j|
   score += trace_costs[cell] * position_factor
 end end
 puts score
+
+# TODO
+# the dfs strat takes *way too long*
+# New Plan:
+# - Look over the whole grid for cells with only two options
+# - Try both, deduce the rest of the grid, check for premature cycles, narrow down to one option
+# - Repeat till the grid is full?
