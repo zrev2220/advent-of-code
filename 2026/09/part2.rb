@@ -106,8 +106,6 @@ deduce_traces(grid)
 
 define_method(:check_grid) do |grid|
   # check the grid for a hamiltonian cycle
-  # puts "-- check_grid --" # TODO
-  # grid.each { |row| puts row } # TODO
   visited = Set.new
   H_RANGE.each do |test_i| W_RANGE.each do |test_j|
     test_coords = [test_i, test_j]
@@ -128,8 +126,6 @@ define_method(:check_grid) do |grid|
       if next_neighbors.length == 0 && neighbors.length >= 2
         # all neighbors visited and we have more than one
         # unless we've visited the whole grid, this cycle is too small
-        # puts "check_grid terminating: #{coords.to_s}, #{visited.size}" # TODO
-        # puts visited.to_s # TODO
         return visited.size == TRAVERSABLE_CELLS ? :success : :failure
       end
       stack.push(*next_neighbors)
@@ -138,68 +134,57 @@ define_method(:check_grid) do |grid|
   return :unsure
 end
 
+skipped = 0
+iter = -1
 loop do
-  puts "-----"
-  grid.each { |row| puts row }
-  check = check_grid(grid)
-  break if check == :success
-  raise "check_grid returned :failure" if check == :failure
+  iter = (iter + 1) % (H * W)
+  i = iter / W
+  j = iter % W
 
-  restart = false
+  cell = grid[i][j]
+  unless cell == "."
+    skipped += 1
+    break if skipped >= W * H
+    next
+  end
+  skipped = 0
+  puts "#{iter}:#{i},#{j}"
 
-  H_RANGE.each do |i| W_RANGE.each do |j|
-    break if restart
-    cell = grid[i][j]
-    next unless cell == "."
+  # get options for this cell
+  options = outs_by_trace.filter_map do |trace, outs|
+    compatible_in_all_dirs = offsets.each_with_index.all? do |(di, dj), off_i|
+      direction_bit = 1 << off_i
+      i2 = i + di
+      j2 = j + dj
+      neighbor = in_bounds?(i2, j2) ? grid[i2][j2] : nil
 
-    # get options for this cell
-    options = outs_by_trace.filter_map do |trace, outs|
-      compatible_in_all_dirs = offsets.each_with_index.all? do |(di, dj), off_i|
-        direction_bit = 1 << off_i
-        i2 = i + di
-        j2 = j + dj
-        neighbor = in_bounds?(i2, j2) ? grid[i2][j2] : nil
-
-        can_connect_to_neighbor = neighbor != nil && neighbor != "#" && (outs_by_trace[neighbor] & opposite(direction_bit)) != 0
-        trace_exits_this_direction = outs & direction_bit != 0
-        neighbor == "." || trace_exits_this_direction == can_connect_to_neighbor
-      end
-      compatible_in_all_dirs ? trace : nil
+      can_connect_to_neighbor = neighbor != nil && neighbor != "#" && (outs_by_trace[neighbor] & opposite(direction_bit)) != 0
+      trace_exits_this_direction = outs & direction_bit != 0
+      neighbor == "." || trace_exits_this_direction == can_connect_to_neighbor
     end
+    compatible_in_all_dirs ? trace : nil
+  end
 
-    puts "#{i},#{j}: #{cell}: options=#{options}"
+  # assert there isn't exactly one option (deduction should handle such cases)
+  if options.length == 1
+    $stderr.puts "Unexpected: Exactly 1 option for #{i},#{j}: #{options.to_s}"
+    grid.each { |row| $stderr.puts row }
+    exit 1
+  end
 
-    # assert there isn't exactly one option (deduction should handle such cases)
-    if options.length == 1
-      $stderr.puts "Unexpected: Exactly 1 option for #{i},#{j}: #{options.to_s}"
-      grid.each { |row| $stderr.puts row }
-      exit 1
+  if options.length == 2
+    # try all options, deduce for each, look for loops, keep the one with no premature loops
+    new_grids = options.filter_map do |option|
+      grid_copy = Marshal.load(Marshal.dump(grid))
+      grid_copy[i][j] = option
+      deduce_traces(grid_copy)
+      check_grid(grid_copy) != :failure ? grid_copy : nil
     end
-
-    # if two options, try both, deduce for each, look for loops, keep the one with no premature loops
-    if options.length == 2
-      grid_a, grid_b = options.map do |option|
-        grid_copy = Marshal.load(Marshal.dump(grid))
-        grid_copy[i][j] = option
-        deduce_traces(grid_copy)
-        grid_copy
-      end
-      check_a = check_grid(grid_a)
-      check_b = check_grid(grid_b)
-      if (check_a == :failure || check_b == :failure) && check_a != check_b
-        restart = true
-        if check_a == :failure
-          grid = grid_b
-        elsif check_b == :failure
-          grid = grid_a
-        end
-      end
-    end
-  end   end
+    grid = new_grids[0] if new_grids.length == 1
+  end
 end
 
 # sanity check
-# TODO I don't think we need this
 if check_grid(grid) != :success
   $stderr.puts "Grid is not valid!"
   grid.each { |row| $stderr.puts row }
@@ -214,11 +199,6 @@ H_RANGE.each do |i| W_RANGE.each do |j|
   position_factor = i + 1 + j * 1000
   score += trace_costs[cell] * position_factor
 end end
-puts score
 
-# TODO
-# the dfs strat takes *way too long*
-# New Plan:
-# - Look over the whole grid for cells with only two options
-# - Try both, deduce the rest of the grid, check for premature cycles, narrow down to one option
-# - Repeat till the grid is full?
+puts "-----"
+puts score
