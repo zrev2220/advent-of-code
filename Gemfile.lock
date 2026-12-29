@@ -2,7 +2,7 @@ GEM
   remote: https://rubygems.org/
   specs:
     algorithms (1.1.0)
-    rufo (0.18.2)
+    rufo (0.18.3)
 
 PLATFORMS
   ruby
@@ -16,7 +16,7 @@ DEPENDENCIES
 CHECKSUMS
   algorithms (1.1.0) sha256=a9f55e4670400e85e755ab9cd4026be431c3249c3d1858fd2f64ad87897d3fdf
   bundler (4.0.20) sha256=7978a8ac648767f5e635bc522445b79e80a52b907a39a36c2d8085ed6bc762ae
-  rufo (0.18.2) sha256=f279bea838aae7cd51149413a2dfa3383044b1c93f1469ceaddd1ca3824fc46f
+  rufo (0.18.3) sha256=4869887f3137477d4c299a1a422a91be6991e17b5b4ee646c7aecaaff3833ed3
 
 BUNDLED WITH
   4.0.20
